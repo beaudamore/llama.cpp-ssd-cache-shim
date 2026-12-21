@@ -34,6 +34,16 @@ Put it on the SSD. Network shares work but make every save and restore a network
 Both headers are matched case-insensitively. If the chat id header is absent, the shim also looks for `metadata.chat_id`
 and `metadata.task` in the JSON body, for clients that forward Open WebUI's metadata object.
 
+## Seeds for new chats
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `SEED_NEW_CHATS` | `false` | `true` starts every new chat from a saved copy of its prompt prefix (the leading system messages and the tool list) instead of prefilling it. The first new chat with a given prefix writes the seed file when its first reply ends; every later new chat with the same prefix restores it. How it works and what defeats it: [architecture.md](architecture.md#seeds-for-new-chats). |
+| `SEED_MIN_CHARS` | `4000` | A prefix shorter than this (system text plus tool definitions, counted as JSON characters) gets no seed. A short prompt prefills in less time than a seed is worth on disk. |
+
+Seed files live in `SLOT_SAVE_DIR` beside the conversation files and count toward `MAX_BYTES`. They are removed by `MAX_AGE_DAYS`
+and by the size limit like any other file; a seed that new chats keep using stays recent.
+
 ## Saving
 
 | Key | Default | Meaning |

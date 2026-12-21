@@ -8,13 +8,18 @@ config.py               .env parsing, Cfg
 upstream.py             llama-server client (/props, /slots, /slots/N?action=save|restore|erase)
 store.py                SSD index and age/size enforcement
 slots.py                slot table and victim choice
-engine.py               policy: keys, acquire/release, saves, restores, reconcile
+keys.py                 conversation keys (headers, metadata, hash fallback)
+seed.py                 seed key for a request's prompt prefix (system messages + tool list)
+seeding.py              seeds for new chats: restore a saved prefix, write it once
+openwebui.py            Open WebUI chat-exists check
+engine.py               policy: acquire/release, saves, restores, reconcile
 server.py               HTTP front (proxy + /shim/* admin endpoints)
 shimlog.py              logging
 start-shim.cmd/.sh      foreground launchers
 stop-shim.cmd/.sh       flush then stop
 deploy/                 launchd plist, systemd units
 rust/                   the Rust variant (own layout in docs/rust.md)
+tests/                  unit tests (standard library unittest; no llama-server, no sockets)
 docs/                   this documentation
 .env.example            annotated configuration template
 ```
@@ -23,6 +28,16 @@ Standard library only, by intent. A single `pip install` step would double the s
 and this tool needs nothing a dependency would give it. Keep it that way unless a feature truly cannot be done without.
 
 Python 3.9 is the floor. Avoid syntax newer than that (no `match`, no `X | Y` type unions at runtime).
+
+## Unit tests
+
+```sh
+python3 -B -m unittest discover -s tests
+```
+
+`tests/test_seed.py` covers the seed key (`seed.py`) and the seed behaviour of `seeding.py` and `engine.py` against a fake
+upstream that records save and restore calls. Nothing is started, and with `-B` (no `__pycache__`) nothing outside a
+temporary directory is written.
 
 ## Running against a scratch llama-server
 
@@ -70,7 +85,12 @@ Wait `IDLE_SAVE_SECONDS` and watch the idle save fire; `--flush` and `--reconcil
 - The index is the truth about the directory. Anything that creates or deletes a file must go through `Store` so the
   index stays consistent. A crash between a llama-server save and the index write leaves an orphan `.bin`, which the next
   startup deletes.
-- `persist=False` conversations (tasks, temporary chats) are never written. The flag is checked in both save paths.
+- `persist=False` conversations (tasks, temporary chats) are never written. The flag is checked in every save path, and a
+  seed is only ever written from a `persist=True` conversation: a seed file contains that conversation's first exchange.
+- A seed write holds the slot busy and sets `writing`, which keeps out even the slot's own conversation until the file is
+  written. A seed name is in `Seeder.pending` from the moment a slot is marked until its write ends or is abandoned.
+- A seed's index entry carries the chat id of the conversation it was written from, so the sweep can delete it with that
+  chat.
 - The stamp must change whenever a saved file could become invalid: model, context size per slot, slot count.
 - Reconcile must fail closed. The key is verified against the chat list before any lookup, and any per-chat answer other
   than 200, 401 or 404 aborts the sweep without deleting. Open WebUI reports a missing chat as 401, which is why the
@@ -79,18 +99,20 @@ Wait `IDLE_SAVE_SECONDS` and watch the idle save fire; `--flush` and `--reconcil
 ## Extending
 
 **Another client's conversation id.** If a client sends its id in a different header, set `CHAT_ID_HEADER`. If it sends
-it somewhere in the body, extend `Engine.classify()`; return the same tuple shape `(key, chat_id, source, persist)` and
-use a new `source` value so reconcile can tell it apart (reconcile only checks `openwebui` entries against Open WebUI).
+it somewhere in the body, extend `classify()` in `keys.py`; return the same tuple shape `(key, chat_id, source, persist)` and
+use a new `source` value so reconcile can tell it apart (reconcile only checks `openwebui` entries, and seeds written from
+them, against Open WebUI).
 
-**Another deletion oracle.** Add a check beside `_openwebui_chat_exists()` keyed on the new `source`, keeping the
+**Another deletion oracle.** Add a client beside `openwebui.py` and a check in `Engine.reconcile()` keyed on the new `source`, keeping the
 fail-closed behaviour.
 
 **Asynchronous saves.** The save-on-evict path is synchronous so that the victim's state is on SSD before llama-server
 overwrites it. Making it asynchronous would require llama-server to copy the state first, which it does not do. The idle
 save already runs in the background, so under normal pacing evictions find clean slots.
 
-**Prefix sharing between files.** Out of scope. llama-server's save format is one slot's full state; a shared-prefix store
-would need llama-server support.
+**Prefix sharing between files.** Seeds (`SEED_NEW_CHATS`) share a prefix by copying it: one saved state per distinct
+prefix, restored into each new chat. Sharing the bytes on disk between files is out of scope; llama-server's save format is
+one slot's full state, and a shared-prefix store would need llama-server support.
 
 ## Style
 

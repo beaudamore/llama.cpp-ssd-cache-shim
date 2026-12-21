@@ -16,8 +16,9 @@ with the model path and context size reported by llama-server and dropped when e
 llama-server must run with --slot-save-path pointing at the same directory as SLOT_SAVE_DIR. Everything the shim does
 not understand (models list, health, metrics, embeddings) is proxied unchanged. Standard library only.
 
-Modules: config.py (.env), upstream.py (llama-server client), store.py (SSD index), slots.py (slot table),
-engine.py (policy), server.py (HTTP front), shimlog.py (logging).
+Modules: config.py (.env), upstream.py (llama-server client), openwebui.py (Open WebUI client), store.py (SSD index),
+slots.py (slot table), keys.py (conversation keys), seed.py (seed keys), seeding.py (seeds for new chats), engine.py (policy),
+server.py (HTTP front), shimlog.py (logging).
 
 usage: ssd_cache_shim.py [--env PATH] [--reconcile] [--status] [--flush]
 """

@@ -15,7 +15,10 @@ Open WebUI / Hermes / curl  -->  ssd_cache_shim.py :8090  -->  llama-server :808
 - Windows, macOS and Linux. Launchers for each, plus launchd and systemd units.
 - Works with any client that speaks `/v1/chat/completions`. Open WebUI gets exact per-chat keys through two headers;
   anything else is keyed by a hash of its first turn.
-- Cleans up after itself: deletes files for chats that Open WebUI has deleted, and enforces an age and a size budget.
+- New chats can skip the system-prompt prefill too: with `SEED_NEW_CHATS=true` the state of each distinct system prompt and tool
+  list is saved once as a seed and restored into every new chat that starts with it.
+- Cleans up after itself: deletes files for chats that Open WebUI has deleted (a seed goes with the chat it was written from),
+  and enforces an age and a size budget.
 - Works in front of a LoRA proxy (one model id per adapter on one engine): `MODEL_SLOTS` gives each adapter its own slot, since
   llama-server clears a slot's cache when its adapter set changes.
 
@@ -60,12 +63,12 @@ The same three actions are available over HTTP as `GET /shim/status`, `POST /shi
 
 | Document | Covers |
 | --- | --- |
-| [docs/architecture.md](docs/architecture.md) | How it works: keys, slot pinning, eviction, save and restore, the index, cleanup, limits |
+| [docs/architecture.md](docs/architecture.md) | How it works: keys, slot pinning, eviction, save and restore, seeds for new chats, the index, cleanup, limits |
 | [docs/configuration.md](docs/configuration.md) | Every `.env` key |
 | [docs/llama-server.md](docs/llama-server.md) | Which llama-server flags matter: `--slot-save-path`, why `--cache-ram 0`, slots, context, checkpoints, LoRA adapters and `MODEL_SLOTS` |
 | [docs/openwebui.md](docs/openwebui.md) | Open WebUI setup: connection, headers, API key, tasks and subagents |
 | [docs/platforms.md](docs/platforms.md) | Running as a service on Windows, macOS and Linux; scheduled cleanup |
-| [docs/development.md](docs/development.md) | Code layout, testing against a scratch llama-server, extending the shim |
+| [docs/development.md](docs/development.md) | Code layout, unit tests, testing against a scratch llama-server, extending the shim |
 | [docs/rust.md](docs/rust.md) | The Rust variant in `rust/`: build, run, layout, differences from the Python |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms, causes, fixes |
 | [docs/case-study-t600.md](docs/case-study-t600.md) | First deployment: a 9B model on a 4 GB laptop GPU, with the real file sizes and restore log |
@@ -83,5 +86,6 @@ The same three actions are available over HTTP as `GET /shim/status`, `POST /shi
 ## Status
 
 Working and tested against llama-server with a two-slot model: eviction with save, restore on return, task requests kept
-off disk, hash-keyed clients, flush, status and reconcile. Two deployments so far, a 9B on a laptop GPU and a 27B with a LoRA
+off disk, hash-keyed clients, flush, status and reconcile. Seeds for new chats (`SEED_NEW_CHATS`) are covered by unit tests against
+a fake llama-server and have not yet been run against a live one. Two deployments so far, a 9B on a laptop GPU and a 27B with a LoRA
 proxy on a Mac Studio (the two case studies). Not yet battle-tested under heavy concurrent load.

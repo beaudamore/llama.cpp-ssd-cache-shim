@@ -78,9 +78,10 @@ class Store:
                 self._unlink(full)
 
     def openwebui_entries(self):
-        """(filename, chat_id) for every file keyed by an Open WebUI chat id."""
+        """(filename, chat_id) for every file that holds an Open WebUI chat's text: the chat's own file, and a seed
+        written from that chat's first turn. Only Open WebUI conversations are saved with a chat id."""
         with self.lock:
-            return [(n, e["chat_id"]) for n, e in self.files.items() if e.get("source") == "openwebui" and e.get("chat_id")]
+            return [(n, e["chat_id"]) for n, e in self.files.items() if e.get("source") in ("openwebui", "seed") and e.get("chat_id")]
 
     def total_bytes(self):
         return sum(e.get("bytes", 0) for e in self.files.values())

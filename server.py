@@ -1,6 +1,7 @@
 """HTTP front: the OpenAI-compatible proxy plus the shim's own /shim/* admin endpoints."""
 import http.client, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from keys import classify
 from shimlog import log
 
 CHAT_PATHS = {"/v1/chat/completions", "/chat/completions", "/v1/completions", "/completions", "/completion"}
@@ -44,9 +45,9 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(data, dict) or "id_slot" in data:
             return body, None
         eng = self.engine
-        key, chat_id, source, persist = eng.classify({k.lower(): v for k, v in self.headers.items()}, data)
+        key, chat_id, source, persist = classify(eng.cfg, eng.model_alias, {k.lower(): v for k, v in self.headers.items()}, data)
         model = str(data.get("model") or eng.model_alias)
-        slot = eng.acquire(key, chat_id, source, persist, model)
+        slot = eng.acquire(key, chat_id, source, persist, model, eng.seeder.seed(model, source, data))
         data["id_slot"] = slot
         log("debug", f"{key} -> slot {slot} ({source}{'' if persist else ', no persist'})")
         return json.dumps(data).encode(), slot

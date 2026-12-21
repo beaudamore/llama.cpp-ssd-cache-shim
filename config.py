@@ -54,6 +54,8 @@ class Cfg:
         self.task_header = g("TASK_HEADER", "X-OpenWebUI-Task").lower()
         self.persist_fallback = g("PERSIST_FALLBACK", "true").lower() == "true"
         self.model_slots = parse_model_slots(g("MODEL_SLOTS", ""))
+        self.seed_new_chats = g("SEED_NEW_CHATS", "false").lower() == "true"
+        self.seed_min_chars = int(g("SEED_MIN_CHARS", "4000"))
         self.save_on_evict = g("SAVE_ON_EVICT", "true").lower() == "true"
         self.idle_save_seconds = int(g("IDLE_SAVE_SECONDS", "120"))
         self.max_age_days = float(g("MAX_AGE_DAYS", "30"))

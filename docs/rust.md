@@ -56,6 +56,9 @@ rust/src/pycompat.rs      text forms that must match the Python variant
 
 ## Differences from ssd_cache_shim.py
 
+- Seeds for new chats (`SEED_NEW_CHATS`, `SEED_MIN_CHARS`, `seed.py`, `seeding.py`) exist only in the Python variant. The Rust
+  variant ignores both keys and treats a `seed` entry in the index as an ordinary file under the age and size limits; it does
+  not delete a seed when the chat it was written from is deleted.
 - Responses are not sent with `Connection: close`; client connections are kept alive. Every proxied response is sent with
   chunked transfer encoding, without a `Content-Length`. The connection to llama-server is still one per request.
 - Requests are handled as async tasks on a thread pool, not one thread per connection.
