@@ -14,6 +14,7 @@ shimlog.py              logging
 start-shim.cmd/.sh      foreground launchers
 stop-shim.cmd/.sh       flush then stop
 deploy/                 launchd plist, systemd units
+rust/                   the Rust variant (own layout in docs/rust.md)
 docs/                   this documentation
 .env.example            annotated configuration template
 ```

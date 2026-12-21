@@ -10,7 +10,8 @@ Open WebUI / Hermes / curl  -->  ssd_cache_shim.py :8090  -->  llama-server :808
                                         +--> SLOT_SAVE_DIR/   (same directory as llama-server --slot-save-path)
 ```
 
-- Pure Python standard library, one process, no dependencies. Python 3.9+.
+- `ssd_cache_shim.py`: pure Python standard library, one process, no dependencies. Python 3.9+.
+- A Rust build with the same `.env`, HTTP surface and index file is in `rust/`: see [docs/rust.md](docs/rust.md).
 - Windows, macOS and Linux. Launchers for each, plus launchd and systemd units.
 - Works with any client that speaks `/v1/chat/completions`. Open WebUI gets exact per-chat keys through two headers;
   anything else is keyed by a hash of its first turn.
@@ -65,6 +66,7 @@ The same three actions are available over HTTP as `GET /shim/status`, `POST /shi
 | [docs/openwebui.md](docs/openwebui.md) | Open WebUI setup: connection, headers, API key, tasks and subagents |
 | [docs/platforms.md](docs/platforms.md) | Running as a service on Windows, macOS and Linux; scheduled cleanup |
 | [docs/development.md](docs/development.md) | Code layout, testing against a scratch llama-server, extending the shim |
+| [docs/rust.md](docs/rust.md) | The Rust variant in `rust/`: build, run, layout, differences from the Python |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms, causes, fixes |
 | [docs/case-study-t600.md](docs/case-study-t600.md) | First deployment: a 9B model on a 4 GB laptop GPU, with the real file sizes and restore log |
 | [docs/case-study-m1-ultra.md](docs/case-study-m1-ultra.md) | Second deployment: a 27B model on a Mac Studio with three 256k slots and a LoRA lane; 12k-token restore in 256 ms versus a 60 s prefill |

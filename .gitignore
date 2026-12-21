@@ -9,6 +9,9 @@ __pycache__/
 .venv/
 venv/
 
+# Rust build output
+rust/target/
+
 # Runtime output
 logs/
 *.log
