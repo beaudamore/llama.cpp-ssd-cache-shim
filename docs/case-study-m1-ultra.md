@@ -78,6 +78,22 @@ llama-server clears a slot's cache when the adapter set on that slot differs fro
 slot that last ran the adapter, or the reverse, would be cleared right after the restore. `MODEL_SLOTS` was added for this deployment
 so each model id keeps its own slot(s); the log showed no cache clears from adapter changes after the first request on each slot.
 
+## Seeds for new chats
+
+Measured 2026-12-21 on the same machine with a different chat model: Qwen4-35B-A3B Q4_0 (a hybrid model that resumes only from
+context checkpoints), three slots, `--checkpoint-min-step 512 --ctx-checkpoints 16`, `SEED_NEW_CHATS=true`. Two new Open WebUI
+chats with the same model preset, different opening messages.
+
+| | First new chat (writes the seed) | Second new chat (restores it) |
+| --- | --- | --- |
+| Prompt size | 10,794 tokens | 10,795 tokens |
+| Seed file | saved after the reply: 10,816 tokens, 440 MiB, 479 ms | restored before the request: 98 ms |
+| Tokens prefilled | 10,794 | 934 |
+| Prefill time | 15.5 s | 1.4 s |
+
+The seed file carried three context checkpoints (tokens 9,861, 10,278 and 10,790). The second chat resumed from the one at
+9,861, the last one at or before the point where its prompt differed from the first chat's, and processed the rest.
+
 ## Things learned
 
 - `launchctl bootout` returns before the job is gone. A `start` issued two seconds later found the old label still present and skipped

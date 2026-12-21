@@ -72,7 +72,7 @@ The same three actions are available over HTTP as `GET /shim/status`, `POST /shi
 | [docs/rust.md](docs/rust.md) | The Rust variant in `rust/`: build, run, layout, differences from the Python |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms, causes, fixes |
 | [docs/case-study-t600.md](docs/case-study-t600.md) | First deployment: a 9B model on a 4 GB laptop GPU, with the real file sizes and restore log |
-| [docs/case-study-m1-ultra.md](docs/case-study-m1-ultra.md) | Second deployment: a 27B model on a Mac Studio with three 256k slots and a LoRA lane; 12k-token restore in 256 ms versus a 60 s prefill |
+| [docs/case-study-m1-ultra.md](docs/case-study-m1-ultra.md) | Second deployment: a 27B model on a Mac Studio with three 256k slots and a LoRA lane; 12k-token restore in 256 ms versus a 60 s prefill; seeds for new chats measured on a 35B |
 | [docs/future.md](docs/future.md) | Findings not yet acted on: one-shot subagent chats on SSD, Hermes sessions, metrics |
 
 ## Requirements
@@ -87,5 +87,6 @@ The same three actions are available over HTTP as `GET /shim/status`, `POST /shi
 
 Working and tested against llama-server with a two-slot model: eviction with save, restore on return, task requests kept
 off disk, hash-keyed clients, flush, status and reconcile. Seeds for new chats (`SEED_NEW_CHATS`) are covered by unit tests against
-a fake llama-server and have not yet been run against a live one. Two deployments so far, a 9B on a laptop GPU and a 27B with a LoRA
+a fake llama-server and were run live once on the Mac Studio: a second new chat prefilled 934 tokens where the first prefilled 10,794
+(numbers in the M1 Ultra case study). Two deployments so far, a 9B on a laptop GPU and a 27B with a LoRA
 proxy on a Mac Studio (the two case studies). Not yet battle-tested under heavy concurrent load.
